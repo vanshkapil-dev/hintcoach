@@ -101,7 +101,7 @@ A **transaction** groups several changes: either all happen or none. `HintCacheS
 
 Flyway runs the SQL files in `src/main/resources/db/migration` in order and writes down what it did in the table `flyway_schema_history`. So your laptop, the tests and production all have the same schema.
 
-The rule: **never edit a file that already ran on a real database.** Add `V2__add_something.sql`. Flyway stores a checksum of every file and refuses to start if an old one was changed.
+The rule: **never edit a file that already ran on a real database.** Add a new file with the next number. That is how `V2__delete_user_data_with_account.sql` came: V1 was already running in production. V2 adds `ON DELETE CASCADE`, so deleting a user also deletes that user's progress, usage and code check history in one step. Flyway stores a checksum of every file and refuses to start if an old one was changed.
 
 ## 8. JWT authentication
 
@@ -225,6 +225,6 @@ Small changes that prove you understand the code:
 
 1. Change the daily limit to 5 hints. Which tests fail, and why?
 2. Add the language Go to "Check my code". You need to change four files.
-3. Add a `V2` migration with a `last_login_at` column and fill it in `AuthService`.
+3. Add a `V3` migration with a `last_login_at` column and fill it in `AuthService`.
 4. Remove the second cache lookup in `getOrGenerate`. Which test fails?
 5. Put `@Transactional` on `HintService.requestHint` and explain what would go wrong under load.

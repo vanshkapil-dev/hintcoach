@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -57,6 +58,10 @@ public abstract class ApiTest implements EmbeddedDatabase {
 			request.header("Authorization", "Bearer " + token);
 		}
 		return mvc.perform(request);
+	}
+
+	protected ResultActions deleteJson(String url, String token) throws Exception {
+		return mvc.perform(delete(url).header("Authorization", "Bearer " + token));
 	}
 
 	protected ResultActions getJson(String url, String token) throws Exception {

@@ -79,6 +79,11 @@ public class AuthService {
 				.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED, "Please sign in to continue."));
 	}
 
+	/** The database deletes the user's progress, usage and code check history too (ON DELETE CASCADE). */
+	public void deleteAccount(Long userId) {
+		userRepository.deleteById(userId);
+	}
+
 	private AuthResponse toResponse(User user) {
 		Jwt token = jwtService.createToken(user.getId());
 		return new AuthResponse(token.getTokenValue(), token.getExpiresAt(), user.getEmail());

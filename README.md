@@ -14,6 +14,7 @@ More reading: [Learning guide](docs/LEARNING_GUIDE.md) · [Interview preparation
 - **Check my code.** Time and space complexity, possible bugs, risky edge cases and questions to think about. Never a fix. Supports Java, C++, Python and JavaScript.
 - **My progress.** Problems, hints by level, the patterns where you needed most help, and the last 14 days.
 - **Daily limits.** 10 hints and 3 code checks per user per UTC day, enforced by the server. Reading an opened hint again is free.
+- **Your data, your choice.** Nothing is read or sent before you agree on the first screen. You can delete your account and all of its data in the Progress tab.
 - **Follows LeetCode.** The panel updates when you move to another problem, without a page reload. It does not work on contest pages, on purpose.
 
 ## Architecture
@@ -95,7 +96,7 @@ erDiagram
 | `usage_tracking` | hints and code checks used per UTC day | `user_id, usage_date` |
 | `code_check_history` | language, complexity, number of issues | |
 
-There is **no column for problem text or submitted code**. The schema is in [V1__init.sql](backend/src/main/resources/db/migration/V1__init.sql).
+There is **no column for problem text or submitted code**. The schema is in [V1__init.sql](backend/src/main/resources/db/migration/V1__init.sql). [V2](backend/src/main/resources/db/migration/V2__delete_user_data_with_account.sql) makes the database delete all rows of a user together with the user.
 
 ## API
 
@@ -106,6 +107,7 @@ Interactive docs: `http://localhost:8080/swagger-ui.html`. Every endpoint except
 | `POST /api/auth/register` | Create an account and get a token (201) |
 | `POST /api/auth/login` | Get a token |
 | `GET /api/auth/me` | The signed-in user |
+| `DELETE /api/auth/me` | Delete the account and all of its data (204) |
 | `POST /api/problems` | Register the problem on screen and get the hints you already opened. Free. |
 | `POST /api/hints` | Open or re-read a hint level |
 | `POST /api/code-checks` | Analyze code |
@@ -222,7 +224,7 @@ Gemini is never called by the tests. `GeminiClientTest` talks to a small local H
 **Extension (Chrome Web Store):**
 
 1. Create `extension/.env.production` with `WXT_API_URL=https://<your-service>.onrender.com`.
-2. Run `npm run zip` and upload the zip from `extension/.output`.
+2. Run `npm run zip` and upload the zip from `extension/.output`. The texts and images for the store are in [store/LISTING.md](store/LISTING.md).
 3. Copy the extension ID from the store and set `CORS_ALLOWED_ORIGINS=chrome-extension://<ID>` on Render.
 
 **Before you publish,** read the [Gemini API terms](https://ai.google.dev/gemini-api/terms). Two rules matter here: the app must not target people under 18, and users in the European Economic Area, Switzerland or the UK require the paid tier. In the store, you can choose the countries where the extension is available.
@@ -249,6 +251,7 @@ FROM user_problem_progress;
 - **AI answers are not trusted.** The backend checks every answer for code before it is saved or shown.
 - **Limits:** 60 requests per minute per user, 20 per minute per address for login and register, 10 login attempts per minute per email, and 64 KB per request.
 - **Code and problem text** are never saved and never logged. Tests check this.
+- **Tokens of deleted accounts** stop working at once: every request checks that the account still exists.
 - **CORS** allows only the extension. Unexpected errors return a generic message, and the details stay in the server log.
 
 ## Caching strategy
@@ -271,8 +274,8 @@ FROM user_problem_progress;
 ## Known limitations
 
 - The code filter uses text rules. It catches typical code, but a sentence that reveals too much can still get through.
-- There is no email verification, no password reset and no account deletion yet.
-- A stolen token works until it expires, because the server keeps no list of tokens.
+- There is no email verification and no password reset yet.
+- A stolen token works until it expires or the account is deleted, because the server keeps no list of tokens.
 - Per-minute rate limits are kept in memory, so they are per server and reset on restart. Daily limits are in the database.
 - Behind Render's proxies, check after the first deployment that login limits see the real client address and not a shared proxy address.
 - Render's free plan sleeps when idle, so the first request can take about a minute.

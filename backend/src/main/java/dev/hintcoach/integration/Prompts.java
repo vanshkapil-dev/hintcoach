@@ -37,7 +37,9 @@ final class Prompts {
 			Strict rules:
 			- Never write corrected code, replacement lines or pseudocode, in any language.
 			- Do not quote lines of code. Describe the place in words, for example "the inner loop condition".
-			- Do not reveal the full solution or a better algorithm by name.
+			- Do not reveal the full solution. Never name an algorithm, technique or data structure that the student's
+			  code does not already use. This also applies to edgeCases and suggestions. Wrong: "a hash map could help
+			  here". Right: "which work does your code repeat for every element?"
 			- At most 4 items per list and 40 words per item. Use an empty list if there is nothing real to report.
 			- Plain text only. No markdown. Simple English.
 			""";

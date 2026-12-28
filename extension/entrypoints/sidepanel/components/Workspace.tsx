@@ -6,6 +6,7 @@ import type { Quota, Session } from '@/lib/types';
 
 import { useHints } from '../hooks/useHints';
 import { useProblem } from '../hooks/useProblem';
+import { AccountSection } from './AccountSection';
 import { CodeCheckScreen } from './CodeCheckScreen';
 import { HintsScreen } from './HintsScreen';
 import { HomeScreen } from './HomeScreen';
@@ -23,7 +24,8 @@ const PROBLEM_ERRORS: Record<ProblemFailure, string> = {
 
 interface Props {
   session: Session;
-  onSignOut: () => void;
+  /** The reason is shown on the login screen. */
+  onSignOut: (reason: string | null) => void;
   onSessionExpired: () => void;
 }
 
@@ -49,7 +51,7 @@ export function Workspace({ session, onSignOut, onSessionExpired }: Props) {
     <>
       <header>
         <h1>HintCoach</h1>
-        <button className="button-link" onClick={onSignOut} title={session.email}>Sign out</button>
+        <button className="button-link" onClick={() => onSignOut(null)} title={session.email}>Sign out</button>
       </header>
       <nav aria-label="Screens">
         {TABS.map((name) => (
@@ -59,7 +61,13 @@ export function Workspace({ session, onSignOut, onSessionExpired }: Props) {
         ))}
       </nav>
       <main>
-        {tab === 'Progress' && <ProgressScreen api={api} />}
+        {tab === 'Progress' && (
+          <>
+            <ProgressScreen api={api} />
+            <AccountSection api={api} email={session.email}
+              onDeleted={() => onSignOut('Your account and its data are deleted.')} />
+          </>
+        )}
         {tab !== 'Progress' && state.status === 'none' && (
           <Empty title="Open a LeetCode problem to start">
             HintCoach works on pages like leetcode.com/problems/two-sum.

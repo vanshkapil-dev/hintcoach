@@ -33,6 +33,14 @@ it('ends the session when the token is refused', async () => {
   expect(onSessionExpired).toHaveBeenCalledOnce();
 });
 
+it('deletes the account and accepts an answer without a body', async () => {
+  vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }));
+  await expect(createApi('my-token', vi.fn()).deleteAccount()).resolves.toBeUndefined();
+  const [url, init] = vi.mocked(fetch).mock.calls[0]!;
+  expect(url).toBe('http://localhost:8080/api/auth/me');
+  expect(init).toMatchObject({ method: 'DELETE', headers: { Authorization: 'Bearer my-token' } });
+});
+
 it('explains a missing connection and an unreadable answer', async () => {
   vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
   await expect(login('a@b.co', 'x')).rejects.toMatchObject({ code: 'NETWORK' });

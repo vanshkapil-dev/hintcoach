@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -52,5 +53,13 @@ public class AuthController {
 	@GetMapping("/me")
 	public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
 		return authService.currentUser(JwtService.userId(jwt));
+	}
+
+	@Operation(summary = "Delete the signed-in user and all of their data",
+			description = "Cannot be undone. All tokens of this user stop working. Errors: 401 UNAUTHORIZED.")
+	@DeleteMapping("/me")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteAccount(@AuthenticationPrincipal Jwt jwt) {
+		authService.deleteAccount(JwtService.userId(jwt));
 	}
 }

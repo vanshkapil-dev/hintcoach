@@ -60,6 +60,10 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .button-quiet { padding: 7px 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 .button-quiet:hover { border-color: var(--muted); }
 .button-link { padding: 4px 0; border: 0; background: none; color: var(--muted); }
+a { color: inherit; }
+a:hover { color: var(--text); }
+.danger, .danger:hover { color: var(--bad); }
+.row { display: flex; gap: 8px; }
 .button-link:hover { color: var(--text); text-decoration: underline; }
 
 label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -90,6 +94,14 @@ body > #root > .loading { padding: 16px; }
 .auth { display: grid; gap: 16px; padding-top: 48px; }
 .auth h1 { font-size: 24px; }
 .auth .button-link { justify-self: start; }
+
+.consent { display: grid; gap: 14px; }
+.consent h1 { font-size: 20px; }
+.check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* ---------- account ---------- */
+.account { margin-top: 24px; padding-top: 4px; border-top: 1px solid var(--line); justify-items: start; overflow-wrap: anywhere; }
 
 /* ---------- home ---------- */
 .detected { font-size: 12px; color: var(--muted); }

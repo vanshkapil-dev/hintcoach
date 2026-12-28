@@ -76,7 +76,7 @@ With Flyway, the schema is reviewed SQL with a history, and every environment ge
 After the BCrypt check, the server signs a token with the user ID and an expiry time, using HMAC SHA-256. Spring Security verifies the signature, expiry and issuer on every request. The user ID always comes from the token, never from the body.
 
 **15. What are the weak points of JWT here?**
-I cannot cancel one token before it expires after 7 days. A fix would be short access tokens plus a refresh token in the database, or a token version on the user. I kept one token because the data is not very sensitive, and I know the trade-off.
+I cannot cancel one token before it expires after 7 days. Only deleting the account stops all of its tokens, because every request checks that the account exists. A fix would be short access tokens plus a refresh token in the database, or a token version on the user. I kept one token because the data is not very sensitive, and I know the trade-off.
 
 **16. Why is CSRF protection switched off?**
 CSRF abuses cookies, because the browser adds them automatically. My token is in a header that only my code sets, so a foreign website cannot send it.
@@ -131,16 +131,15 @@ Today it is one small server, and that is right for a start. In this order, I wo
 ## Security summary
 
 Strong: secrets only on the server, BCrypt, signed tokens, exact limits, a cache that cannot be poisoned, checked AI output, no stored code.
-Open: no email verification, so one person can create several accounts and get more hints. No token revocation. No account deletion in the app.
+Open: no email verification, so one person can create several accounts and get more hints. A single token cannot be revoked, only the whole account can be deleted.
 
 ## Future improvements
 
 1. Email verification and password reset
 2. Refresh tokens
-3. Account deletion in the app
-4. A second AI call that judges whether a hint reveals too much
-5. "Was this hint helpful?" feedback, to find and regenerate bad hints
-6. Support for other sites, by adding a second file next to `lib/leetcode.ts`
+3. A second AI call that judges whether a hint reveals too much
+4. "Was this hint helpful?" feedback, to find and regenerate bad hints
+5. Support for other sites, by adding a second file next to `lib/leetcode.ts`
 
 ## Before you put it on your resume
 

@@ -40,6 +40,9 @@ class HttpRulesTest extends ApiTest {
 						.header("Access-Control-Request-Method", "POST"))
 				.andExpect(status().isOk())
 				.andExpect(header().string("Access-Control-Allow-Origin", "chrome-extension://goodextension"));
+		mvc.perform(options("/api/auth/me").header("Origin", "chrome-extension://goodextension")
+						.header("Access-Control-Request-Method", "DELETE"))
+				.andExpect(status().isOk());
 		mvc.perform(options("/api/hints").header("Origin", "https://evil.example")
 						.header("Access-Control-Request-Method", "POST"))
 				.andExpect(status().isForbidden());

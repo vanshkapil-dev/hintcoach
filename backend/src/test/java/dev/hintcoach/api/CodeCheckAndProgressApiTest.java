@@ -116,6 +116,31 @@ class CodeCheckAndProgressApiTest extends ApiTest {
 	}
 
 	@Test
+	void deletingAnAccountRemovesItsDataAndNobodyElses() throws Exception {
+		Long userId = newUser();
+		Long otherId = newUser();
+		ProblemRequest problem = TestData.newProblem();
+		for (Long id : List.of(userId, otherId)) {
+			postJson("/api/hints", tokenFor(id), new HintRequest(problem, 1)).andExpect(status().isOk());
+			check(tokenFor(id), problem).andExpect(status().isOk());
+		}
+		String token = tokenFor(userId);
+
+		deleteJson("/api/auth/me", token).andExpect(status().isNoContent());
+
+		for (String table : List.of("user_problem_progress", "usage_tracking", "code_check_history")) {
+			String count = "select count(*) from " + table + " where user_id = ?";
+			assertThat(jdbc.queryForObject(count, Integer.class, userId)).as(table).isZero();
+			assertThat(jdbc.queryForObject(count, Integer.class, otherId)).as(table).isEqualTo(1);
+		}
+		assertThat(userRepository.existsById(userId)).isFalse();
+		// The token has not expired, but it must not work without an account.
+		getJson("/api/usage", token).andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.error").value("UNAUTHORIZED"));
+		getJson("/api/usage", tokenFor(otherId)).andExpect(status().isOk());
+	}
+
+	@Test
 	void noTableHasAPlaceForCodeOrProblemText() {
 		List<String> columns = jdbc.queryForList("""
 				select column_name from information_schema.columns

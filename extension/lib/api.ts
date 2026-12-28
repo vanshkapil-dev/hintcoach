@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: { token?: string; body?: unknown } = {}): Promise<T> {
+async function request<T>(path: string, options: { token?: string; body?: unknown; method?: 'DELETE' } = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
@@ -22,7 +22,7 @@ async function request<T>(path: string, options: { token?: string; body?: unknow
   let response: Response;
   try {
     response = await fetch(API_URL + path, {
-      method: options.body === undefined ? 'GET' : 'POST',
+      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -30,6 +30,8 @@ async function request<T>(path: string, options: { token?: string; body?: unknow
   } catch {
     throw new ApiError('NETWORK', 'Cannot reach the HintCoach server. Check your connection and try again.');
   }
+
+  if (response.status === 204) return undefined as T; // success without a body
 
   // A proxy in front of the backend may answer with HTML, so do not trust the body to be JSON.
   const body = await response.json().catch(() => null);
@@ -50,9 +52,9 @@ export type Api = ReturnType<typeof createApi>;
 
 /** All calls that need a signed-in user. `onSessionExpired` runs when the server refuses the token. */
 export function createApi(token: string, onSessionExpired: () => void) {
-  const send = async <T>(path: string, body?: unknown): Promise<T> => {
+  const send = async <T>(path: string, body?: unknown, method?: 'DELETE'): Promise<T> => {
     try {
-      return await request<T>(path, { token, body });
+      return await request<T>(path, { token, body, method });
     } catch (error) {
       if (error instanceof ApiError && error.code === 'UNAUTHORIZED') onSessionExpired();
       throw error;
@@ -66,5 +68,6 @@ export function createApi(token: string, onSessionExpired: () => void) {
       send<CodeCheckResult>('/api/code-checks', { problem, language, code }),
     getProgress: () => send<Progress>('/api/progress'),
     getUsage: () => send<Quota>('/api/usage'),
+    deleteAccount: () => send<void>('/api/auth/me', undefined, 'DELETE'),
   };
 }

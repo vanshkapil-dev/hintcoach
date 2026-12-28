@@ -5,8 +5,9 @@ import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 
 import App from '@/entrypoints/sidepanel/App';
+import { saveConsent } from '@/lib/consent';
 import type { ProblemResult } from '@/lib/leetcode';
-import { saveSession } from '@/lib/session';
+import { loadSession, saveSession } from '@/lib/session';
 import * as tab from '@/lib/tab';
 import type { Quota } from '@/lib/types';
 
@@ -34,8 +35,9 @@ async function signedIn() {
   render(<App />);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
+  await saveConsent();
   quota = { ...QUOTA };
   openedHints = [];
   replies = {
@@ -54,6 +56,45 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('reads and sends nothing before the user agrees', async () => {
+  fakeBrowser.reset();
+  await signedIn();
+  const agree = await screen.findByRole('button', { name: 'I agree' });
+  expect(agree).toHaveProperty('disabled', true);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(tab.readProblem).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByLabelText('I am 18 or older'));
+  await userEvent.click(agree);
+  expect(await screen.findByRole('heading', { name: 'Two Sum' })).toBeDefined();
+
+  // The answer is remembered.
+  cleanup();
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Two Sum' })).toBeDefined();
+});
+
+it('deletes the account only after a second click, then shows the login', async () => {
+  replies['/api/progress'] = () => json({
+    problemsAttempted: 0, hintsRequested: 0, codeChecks: 0, hintsByLevel: [], patterns: [], dailyActivity: [],
+  });
+  replies['/api/auth/me'] = () => json({ error: 'INTERNAL_ERROR', message: 'Something went wrong.' }, 500);
+  await signedIn();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Progress' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+  expect(callsTo('/api/auth/me')).toHaveLength(0);
+
+  await user.click(screen.getByRole('button', { name: 'Yes, delete it' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Something went wrong.');
+
+  replies['/api/auth/me'] = () => new Response(null, { status: 204 });
+  await user.click(screen.getByRole('button', { name: 'Yes, delete it' }));
+  expect(await screen.findByText('Your account and its data are deleted.')).toBeDefined();
+  expect(callsTo('/api/auth/me').at(-1)![1]).toMatchObject({ method: 'DELETE' });
+  expect(await loadSession()).toBeNull();
 });
 
 it('asks for a login first and shows the problem after it', async () => {
