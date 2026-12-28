@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # The tests start their own PostgreSQL, so no database service is needed here.
+      - run: sh ./mvnw -B verify
+
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - run: npm run compile
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create a throwaway secret
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+      - run: docker compose up --build --detach
+      - name: Wait until the backend and its database are healthy
+        run: curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/actuator/health
+      - name: Register a user (proves that the migrations ran)
+        run: >
+          curl --fail --silent --show-error --output /dev/null
+          --header 'Content-Type: application/json'
+          --data '{"email":"ci@example.com","password":"long-password"}'
+          http://localhost:8080/api/auth/register
+      - if: failure()
+        run: docker compose logs
